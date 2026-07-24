@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="运动记录">
+  <meta name="theme-color" content="#f0f4f8">
+  <meta name="format-detection" content="telephone=no">
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🏃</text></svg>">
+  <title>每日运动记录</title>
+  <style>
+    :root {
+      --primary: #26de81;
+      --primary-dark: #20bd6e;
+      --primary-light: #b0f0cb;
+      --primary-gradient: linear-gradient(135deg, #26de81, #20c997);
+      --bg: #f0f4f8;
+      --card-bg: #ffffff;
+      --card-shadow: 0 2px 12px rgba(0,0,0,0.06);
+      --text: #2d3436;
+      --text-dim: #8899aa;
+      --border: #e8ecf1;
+      --aerobic: #26de81;
+      --anaerobic: #ff6b6b;
+      --hiit: #a29bfe;
+      --stretch: #fdcb6e;
+      --menstrual: #e8a0b4;
+      --nav-height: 64px;
+      --radius: 14px;
+    }
+    .menstrual-mode {
+      --primary: #b8a0d4;
+      --primary-dark: #9c7cc4;
+      --primary-light: #e4d8f0;
+      --primary-gradient: linear-gradient(135deg, #b8a0d4, #c4a8e0);
+      --aerobic: #b8a0d4;
+    }
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      min-height: -webkit-fill-available;
+      padding: 0 0 calc(var(--nav-height) + 8px);
+      padding: 0 0 calc(var(--nav-height) + env(safe-area-inset-bottom));
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      touch-action: manipulation;
+    }
+    .app { max-width: 800px; margin: 0 auto; padding: 0 16px; }
+
+    .header {
+      text-align: center;
+      padding: 18px 0 8px;
+    }
+    .header h1 {
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 1px;
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .header p { color: var(--text-dim); font-size: 13px; margin-top: 2px; letter-spacing: 2px; }
+
+    .page { display: none; }
+    .page.active { display: block; }
+
+    .stats-grid {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .stat-card {
+      flex: 1;
+      background: var(--card-bg);
+      border-radius: 14px;
+      padding: 14px 10px 10px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.05);
+      text-align: center;
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 3px;
+    }
+    .stat-card.duration::before { background: var(--primary-gradient); }
+    .stat-card.count::before { background: linear-gradient(90deg, var(--hiit), #b8a0d4); }
+    .stat-card.water::before { background: linear-gradient(90deg, #74b9ff, #a29bfe); }
+    .stat-card .label { font-size: 10px; color: var(--text-dim); letter-spacing: 0.3px; margin-bottom: 2px; }
+    .stat-card .value { font-size: 20px; font-weight: 800; line-height: 1.3; }
+    .stat-card .sub { font-size: 10px; color: var(--text-dim); }
+    .stat-card.duration .value { color: var(--primary-dark); }
+    .stat-card.count .value { color: var(--hiit); }
+    .stat-card.water .value { color: #74b9ff; }
+
+    .today-suggestion-bar {
+      background: var(--card-bg);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      line-height: 1.5;
+      border-left: 3px solid var(--primary);
+    }
+    .today-suggestion-bar.water { border-left-color: #74b9ff; }
+    .today-suggestion-bar .s-icon { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+    .today-suggestion-bar .s-icon svg { width: 20px; height: 20px; fill: var(--primary); }
+    .today-suggestion-bar.water .s-icon svg { fill: #74b9ff; }
+    .today-suggestion-bar .s-body { flex: 1; min-width: 0; }
+    .today-suggestion-bar .s-body .s-label { font-size: 12px; font-weight: 600; color: var(--primary-dark); margin-bottom: 1px; }
+    .today-suggestion-bar.water .s-body .s-label { color: #74b9ff; }
+    .today-suggestion-bar .s-body .s-text { color: var(--text); font-size: 13px; }
+    .today-suggestion-bar .s-body .s-text li { display: inline; list-style: none; }
+    .today-suggestion-bar .s-body .s-text li::before { content: none; }
+
+    .stats-grid-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .stats-grid-wrap .stat-card {
+      flex: 1 1 calc(33.33% - 8px);
+      min-width: 80px;
+      padding: 12px 8px 8px;
+      border-radius: 12px;
+      box-shadow: 0 2px 12px rgba(0,0,0,0.05);
+      border: 1px solid var(--border);
+    }
+    .stats-grid-wrap .stat-card::before { height: 3px; border-radius: 12px 12px 0 0; }
+    .stats-grid-wrap .stat-card .value { font-size: 17px; margin-bottom: 1px; }
+    .stats-grid-wrap .stat-card .label { font-size: 10px; letter-spacing: 0; margin-bottom: 1px; font-weight: 500; }
+    .stats-grid-wrap .stat-card .sub { font-size: 9px; }
+    .stat-card.diet-control .value { color: var(--aerobic); }
+    .stat-card.diet-normal .value { color: #74b9ff; }
+    .stat-card.diet-indulge .value { color: var(--anaerobic); }
+    .stat-card.duration .value { color: var(--primary-dark); }
+    .stat-card.count .value { color: var(--hiit); }
+
+    .form-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: var(--card-shadow);
+    }
+    .form-card h2 {
+      font-size: 15px;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--primary-dark);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .form-group label {
+      display: block;
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+      font-weight: 500;
+    }
+    .form-group select, .form-group input {
+      width: 100%;
+      padding: 9px 12px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      font-size: 14px;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .form-group select:focus, .form-group input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-light);
+    }
+    .form-group select option { background: #fff; }
+
+    .btn {
+      padding: 10px 24px;
+      border: none;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.2s, transform 0.1s;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary {
+      background: var(--primary-gradient);
+      color: #fff;
+      width: 100%;
+      box-shadow: 0 4px 12px rgba(38,222,129,0.3);
+    }
+    .btn-sm {
+      padding: 6px 14px;
+      font-size: 12px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+    }
+    .btn-sm:hover { border-color: var(--primary); color: var(--primary-dark); }
+    .btn-menstrual {
+      display: inline-block;
+      width: auto;
+      margin: 0;
+      padding: 4px 12px;
+      border: 1.5px solid #ef4444;
+      border-radius: 8px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: rgba(239,68,68,0.1);
+      color: #ef4444;
+      letter-spacing: 0;
+    }
+    .btn-menstrual:hover { background: rgba(239,68,68,0.2); }
+    .btn-menstrual.active { background: linear-gradient(135deg,#7c3aed,#a855f7); border-color: #7c3aed; color: #fff; box-shadow: 0 4px 16px rgba(124,58,237,0.4); }
+
+    .nav-item, .btn, .intensity-option, .record-delete, .report-day { -webkit-tap-highlight-color: rgba(38,222,129,0.2); }
+    input, select, button { font-size: 16px; }
+
+    .section-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+    .section-header h2 { font-size: 14px; font-weight: 700; color: var(--primary-dark); }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 20px;
+      color: var(--text-dim);
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      box-shadow: var(--card-shadow);
+    }
+    .empty-state .icon { font-size: 36px; margin-bottom: 8px; }
+
+    .record-item {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: box-shadow 0.2s;
+      margin-bottom: 8px;
+      box-shadow: var(--card-shadow);
+    }
+    .record-item:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .record-badge {
+      width: 42px; height: 42px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .badge-aerobic { background: rgba(38,222,129,0.12); color: var(--aerobic); }
+    .badge-anaerobic { background: rgba(255,107,107,0.12); color: var(--anaerobic); }
+    .badge-hiit { background: rgba(162,155,254,0.12); color: var(--hiit); }
+    .badge-stretch { background: rgba(253,203,110,0.12); color: var(--stretch); }
+    .badge-menstrual { background: rgba(232,160,180,0.12); color: var(--menstrual); }
+    .record-info { flex: 1; min-width: 0; }
+    .record-info .top { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .record-info .category { font-weight: 600; font-size: 14px; color: var(--text); }
+    .record-info .exercise-name { font-size: 12px; padding: 1px 8px; background: var(--bg); border-radius: 4px; color: var(--text-dim); }
+    .record-info .body-part { font-size: 11px; padding: 1px 8px; border-radius: 4px; font-weight: 500; }
+    .body-全身 { background: rgba(38,222,129,0.12); color: var(--aerobic); }
+    .body-手臂 { background: rgba(162,155,254,0.12); color: var(--hiit); }
+    .body-大腿 { background: rgba(255,107,107,0.12); color: var(--anaerobic); }
+    .body-小腿 { background: rgba(253,203,110,0.15); color: #d4a020; }
+    .body-腹部 { background: rgba(232,160,180,0.15); color: var(--menstrual); }
+    .body-肩背 { background: rgba(116,185,255,0.12); color: #74b9ff; }
+    .record-info .duration { font-size: 13px; color: var(--text-dim); }
+    .record-info .bottom { display: flex; gap: 8px; margin-top: 4px; align-items: center; }
+    .intensity-dot { font-size: 11px; padding: 1px 8px; border-radius: 4px; font-weight: 500; }
+    .intensity-low { background: rgba(38,222,129,0.12); color: var(--aerobic); }
+    .intensity-medium { background: rgba(253,204,100,0.2); color: #e6a800; }
+    .intensity-high { background: rgba(255,107,107,0.12); color: var(--anaerobic); }
+    .record-delete {
+      background: none;
+      border: none;
+      color: #ccc;
+      cursor: pointer;
+      font-size: 18px;
+      padding: 4px;
+      line-height: 1;
+      transition: color 0.2s;
+    }
+    .record-delete:hover { color: var(--danger); }
+
+    .intensity-selector {
+      display: flex;
+      gap: 0;
+      background: var(--bg);
+      border-radius: 10px;
+      overflow: hidden;
+      border: 1.5px solid var(--border);
+    }
+    .intensity-option {
+      flex: 1;
+      padding: 9px 8px;
+      text-align: center;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-dim);
+      transition: all 0.2s;
+      font-weight: 500;
+      border-right: 1px solid var(--border);
+      user-select: none;
+    }
+    .intensity-option:last-child { border-right: none; }
+    .intensity-option:hover { background: rgba(0,0,0,0.03); }
+    .intensity-option.active-low { background: rgba(38,222,129,0.15); color: var(--aerobic); font-weight: 700; }
+    .intensity-option.active-medium { background: rgba(253,204,100,0.18); color: #e6a800; font-weight: 700; }
+    .intensity-option.active-high { background: rgba(255,107,107,0.15); color: var(--anaerobic); font-weight: 700; }
+
+    .tag-selector {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag-option {
+      padding: 6px 14px;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-dim);
+      transition: all 0.15s;
+      font-weight: 500;
+      user-select: none;
+    }
+    .tag-option:hover { border-color: var(--primary); }
+    .tag-option.active { background: rgba(38,222,129,0.1); border-color: var(--primary); color: var(--primary-dark); font-weight: 600; }
+
+    .chart-line-wrap {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 12px;
+      margin-bottom: 12px;
+      box-shadow: var(--card-shadow);
+    }
+    .chart-line-wrap h3 { font-size: 13px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; letter-spacing: 0.5px; }
+    .chart-line-wrap canvas { width: 100%; height: 130px; display: block; }
+
+    .diet-selector { display: flex; gap: 8px; }
+    .diet-option {
+      flex: 1;
+      padding: 10px 8px;
+      text-align: center;
+      background: var(--bg);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 13px;
+      color: var(--text-dim);
+      transition: all 0.2s;
+      font-weight: 500;
+      user-select: none;
+    }
+    .diet-option:hover { border-color: var(--primary); }
+    .diet-option.active { border-color: var(--primary); font-weight: 600; }
+    .diet-option[data-diet="控制"].active { background: rgba(38,222,129,0.1); color: var(--aerobic); border-color: var(--aerobic); }
+    .diet-option[data-diet="正常"].active { background: rgba(253,204,100,0.12); color: #e6a800; border-color: #f0b400; }
+    .diet-option[data-diet="爽吃"].active { background: rgba(255,107,107,0.1); color: var(--anaerobic); border-color: var(--anaerobic); }
+
+    .suggestion-section { margin-top: 12px; }
+    .suggestion-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 20px;
+      margin-top: 12px;
+      box-shadow: var(--card-shadow);
+    }
+    .suggestion-card h3 { font-size: 14px; font-weight: 700; color: var(--primary-dark); margin-bottom: 8px; }
+    .suggestion-card p { font-size: 13px; line-height: 1.6; color: var(--text); }
+    .suggestion-card ul { list-style: none; padding: 0; }
+    .suggestion-card li { padding: 5px 0; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .suggestion-card li::before { content: "~"; color: var(--primary); font-weight: 700; }
+    .suggestion-tag { font-size: 12px; color: var(--text-dim); margin-bottom: 8px; padding: 4px 10px; background: var(--bg); border-radius: 6px; display: inline-block; }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: calc(var(--nav-height) + 0px);
+      height: calc(var(--nav-height) + env(safe-area-inset-bottom));
+      padding-bottom: env(safe-area-inset-bottom);
+      background: rgba(255,255,255,0.92);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      align-items: center;
+      z-index: 100;
+      user-select: none;
+    }
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      padding: 8px 16px;
+      cursor: pointer;
+      color: var(--text-dim);
+      transition: color 0.2s;
+      user-select: none;
+      background: none;
+      border: none;
+      font-family: inherit;
+      font-size: 11px;
+      font-weight: 500;
+    }
+    .nav-item .nav-icon { font-size: 20px; line-height: 1; display:flex; align-items:center; justify-content:center; }
+    .nav-item .nav-icon svg { fill: var(--text-dim); transition: fill 0.2s; }
+    .nav-item.active .nav-icon svg { fill: var(--primary-dark); }
+    .nav-item:hover .nav-icon svg { fill: var(--text); }
+    .nav-item.active { color: var(--primary-dark); font-weight: 600; }
+    .nav-item:hover { color: var(--text); }
+
+    .picker-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 16px;
+      gap: 8px;
+    }
+    .picker-bar .title { font-size: 16px; font-weight: 600; color: var(--primary-dark); }
+
+    .report-day {
+      background: var(--card-bg);
+      border-radius: 12px;
+      padding: 12px 16px;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      box-shadow: var(--card-shadow);
+      cursor: pointer;
+      transition: box-shadow 0.2s;
+    }
+    .report-day:hover { box-shadow: 0 4px 16px rgba(0,0,0,0.08); }
+    .report-day .day-label { width: 44px; text-align: center; flex-shrink: 0; }
+    .report-day .day-label .dow { font-size: 12px; color: var(--text-dim); }
+    .report-day .day-label .dom { font-size: 20px; font-weight: 700; }
+    .report-day .day-label .dom.muted { color: #ccc; }
+    .report-day .day-bar-wrap { flex: 1; height: 18px; background: var(--bg); border-radius: 9px; overflow: hidden; display: flex; }
+    .report-day .day-bar-wrap .seg { height: 100%; transition: width 0.3s; }
+    .report-day .day-bar-wrap .seg.aerobic { background: var(--aerobic); }
+    .report-day .day-bar-wrap .seg.anaerobic { background: var(--anaerobic); }
+    .report-day .day-bar-wrap .seg.hiit { background: var(--hiit); }
+    .report-day .day-bar-wrap .seg.stretch { background: var(--stretch); }
+    .report-day .day-bar-wrap .seg.menstrual { background: var(--menstrual); }
+    .report-day .day-stats { text-align: right; flex-shrink: 0; min-width: 60px; }
+    .report-day .day-stats .num { font-size: 16px; font-weight: 700; }
+    .report-day .day-stats .unit { font-size: 11px; color: var(--text-dim); }
+
+    .breakdown-wrap { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .breakdown-tag {
+      padding: 6px 14px;
+      background: var(--bg);
+      border-radius: 8px;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .breakdown-tag .num { font-weight: 700; color: var(--primary-dark); }
+
+    /* ---- Chart Stats ---- */
+    .chart-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .chart-card {
+      background: var(--card-bg);
+      border-radius: var(--radius);
+      padding: 16px 12px;
+      box-shadow: var(--card-shadow);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .chart-card { position: relative; }
+    .chart-card .chart-icon { width: 32px; height: 32px; border-radius: 8px; display: flex; align-items: center; justify-content: center; margin-bottom: 6px; }
+    .chart-card .chart-icon svg { width: 18px; height: 18px; }
+    .chart-card.color-duration .chart-icon { background: rgba(38,222,129,0.12); }
+    .chart-card.color-duration .chart-icon svg { fill: var(--primary-dark); }
+    .chart-card.color-days .chart-icon { background: rgba(162,155,254,0.12); }
+    .chart-card.color-days .chart-icon svg { fill: var(--hiit); }
+    .chart-card.color-avg .chart-icon { background: rgba(116,185,255,0.12); }
+    .chart-card.color-avg .chart-icon svg { fill: #74b9ff; }
+    .chart-card.color-best .chart-icon { background: rgba(253,203,110,0.12); }
+    .chart-card.color-best .chart-icon svg { fill: var(--stretch); }
+    .chart-card.color-trend .chart-icon { background: rgba(38,222,129,0.12); }
+    .chart-card.color-trend .chart-icon svg { fill: var(--primary-dark); }
+    .chart-card .label { font-size: 11px; color: var(--text-dim); letter-spacing: 0.3px; margin-bottom: 6px; }
+    .chart-card .chart-value { font-size: 22px; font-weight: 700; line-height: 1.2; }
+    .chart-card .chart-sub { font-size: 11px; color: var(--text-dim); margin-top: 2px; }
+    .chart-card .chart-ring-wrap { position: relative; width: 64px; height: 64px; margin: 0 auto 4px; }
+    .chart-card .chart-ring-wrap svg { transform: rotate(-90deg); }
+    .chart-card .chart-ring-bg { fill: none; stroke: var(--bg); stroke-width: 6; }
+    .chart-card .chart-ring-fg { fill: none; stroke-width: 6; stroke-linecap: round; transition: stroke-dasharray 0.6s; }
+    .chart-card .chart-ring-label { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-size: 15px; font-weight: 700; }
+    .chart-card.color-duration .chart-ring-fg { stroke: var(--primary-dark); }
+    .chart-card.color-duration .chart-value { color: var(--primary-dark); }
+    .chart-card.color-days .chart-ring-fg { stroke: var(--hiit); }
+    .chart-card.color-days .chart-value { color: var(--hiit); }
+    .chart-card.color-avg .chart-ring-fg { stroke: #74b9ff; }
+    .chart-card.color-avg .chart-value { color: #74b9ff; }
+    .chart-card.color-best .chart-value { color: var(--stretch); }
+    .chart-card .mini-bars { display: flex; align-items: flex-end; gap: 3px; height: 32px; margin-top: 6px; width: 100%; justify-content: center; }
+    .chart-card .mini-bars .bar { width: 8px; border-radius: 3px 3px 0 0; background: var(--primary-dark); min-height: 2px; transition: height 0.3s; }
+    .chart-card .mini-bars .bar.muted { background: var(--border); }
+    .chart-card .mini-bars .bar.menstrual { background: var(--menstrual); }
+
+    /* ---- Responsive ---- */
+    @media (max-width: 600px) {
+      .app { padding: 0 8px; }
+      .header { padding: 16px 0 10px; }
+      .header h1 { font-size: 22px; }
+      .stats-grid { gap: 6px; }
+      .stat-card { padding: 8px 10px; }
+      .stat-card .value { font-size: 16px; }
+      .stat-card .label { font-size: 9px; }
+      .stats-grid-wrap .stat-card { padding: 10px 6px 6px; }
+      .stats-grid-wrap .stat-card .value { font-size: 15px; }
+      .today-suggestion-bar { padding: 8px 12px; font-size: 12px; margin-bottom: 6px; }
+      .chart-grid { gap: 8px; }
+      .chart-card { padding: 12px 8px; }
+      .chart-card .chart-ring-wrap { width: 54px; height: 54px; }
+      .chart-card .chart-ring-wrap svg { width: 54px; height: 54px; }
+      .chart-card .chart-icon { width: 26px; height: 26px; }
+      .chart-card .chart-icon svg { width: 14px; height: 14px; }
+      .chart-card .chart-value { font-size: 18px; }
+      .form-card { padding: 12px; margin-bottom: 10px; }
+      .form-row { gap: 6px; }
+      .bottom-nav .nav-item { padding: 6px 6px; font-size: 10px; }
+      .bottom-nav .nav-item .nav-icon svg { width: 20px; height: 20px; }
+      .report-day { padding: 10px 12px; gap: 8px; }
+      .report-day .day-label { width: 34px; }
+      .report-day .day-label .dom { font-size: 16px; }
+      .report-day .day-stats { min-width: 44px; }
+      .report-day .day-stats .num { font-size: 14px; }
+      .record-item { padding: 12px 12px; gap: 8px; }
+      .record-badge { width: 36px; height: 36px; font-size: 12px; }
+      .picker-bar .title { font-size: 14px; }
+      .section-header h2 { font-size: 14px; }
+      .suggestion-section { margin-top: 10px; }
+      .suggestion-card { padding: 16px; }
+
+    }
+    @media (max-width: 400px) {
+      .header { padding: 12px 0 8px; }
+      .header h1 { font-size: 20px; }
+      .stats-grid { gap: 4px; }
+      .stat-card { padding: 6px 8px; }
+      .stat-card .value { font-size: 14px; }
+      .stat-card .label { font-size: 8px; }
+      .stats-grid-wrap .stat-card { padding: 10px 6px 6px; min-width: 60px; }
+      .stats-grid-wrap .stat-card .value { font-size: 14px; }
+      .stats-grid-wrap .stat-card .label { font-size: 9px; }
+      .today-suggestion-bar { padding: 8px 10px; font-size: 11px; margin-bottom: 5px; }
+      .today-suggestion-bar .s-body .s-label { font-size: 10px; }
+      .chart-grid { grid-template-columns: 1fr 1fr; }
+      .form-row { grid-template-columns: 1fr; }
+      .chart-card .chart-ring-wrap { width: 46px; height: 46px; }
+      .chart-card .chart-ring-wrap svg { width: 46px; height: 46px; }
+      .chart-card .chart-ring-label { font-size: 13px; }
+      .chart-card .chart-value { font-size: 16px; }
+      .chart-card .chart-icon { width: 22px; height: 22px; }
+      .chart-card .chart-icon svg { width: 12px; height: 12px; }
+      .report-day .day-label { width: 28px; }
+      .report-day .day-label .dom { font-size: 14px; }
+      .report-day .day-label .dow { font-size: 10px; }
+      .report-day .day-bar-wrap { height: 14px; }
+      .report-day .day-stats { min-width: 36px; }
+      .report-day .day-stats .num { font-size: 12px; }
+      .report-day .day-stats .unit { font-size: 10px; }
+      .bottom-nav { height: calc(52px + env(safe-area-inset-bottom)); }
+      .bottom-nav .nav-item { padding: 4px 4px; font-size: 9px; }
+      .bottom-nav .nav-item .nav-icon svg { width: 18px; height: 18px; }
+      .record-item { padding: 10px 10px; gap: 6px; }
+      .record-badge { width: 32px; height: 32px; font-size: 11px; border-radius: 8px; }
+      .record-info .top { gap: 4px; }
+      .record-info .category { font-size: 13px; }
+      .record-info .exercise-name { font-size: 11px; }
+      .record-info .body-part { font-size: 11px; }
+      .record-info .duration { font-size: 12px; }
+      .form-card { padding: 10px; margin-bottom: 8px; }
+      .form-card h2 { font-size: 13px; margin-bottom: 8px; }
+      .form-group label { font-size: 10px; }
+      .form-group select, .form-group input { padding: 6px 8px; font-size: 12px; }
+      .intensity-option { padding: 6px 4px; font-size: 11px; }
+      .tag-option { padding: 5px 10px; font-size: 12px; }
+      .tag-selector { gap: 4px; }
+      .suggestion-section { margin-top: 8px; }
+      .suggestion-card { padding: 12px; }
+      .suggestion-card h3 { font-size: 14px; }
+      .suggestion-card p, .suggestion-card li { font-size: 13px; }
+      .breakdown-tag { font-size: 12px; padding: 4px 10px; }
+      .mini-bars { height: 26px; }
+      .chart-card .mini-bars .bar { width: 6px; }
+    }
+    .toast-popup {
+      position: fixed;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%,-50%) scale(0.8);
+      background: linear-gradient(135deg,#f59e0b,#ef4444,#7c3aed);
+      color: #fff;
+      padding: 18px 32px;
+      border-radius: 16px;
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      z-index: 9999;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.35s cubic-bezier(0.34,1.56,0.64,1);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+      text-align: center;
+      white-space: nowrap;
+    }
+    .toast-popup.show {
+      opacity: 1;
+      transform: translate(-50%,-50%) scale(1);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <div class="header">
+      <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:4px">
+        <h1 style="margin:0;font-size:26px;font-weight:800;background:var(--primary-gradient);-webkit-background-clip:text;-webkit-text-fill-color:transparent">每日运动记录</h1>
+        <button class="btn btn-menstrual" id="menstrualBtn" onclick="toggleMenstrual()">经期暂停😭</button>
+      </div>
+      <div style="display:flex;align-items:center;justify-content:center;gap:8px">
+        <span id="headerSubtitle" style="font-size:14px;color:var(--text-dim)">运动运动运动到厌倦~</span>
+        <span style="width:1px;height:12px;background:var(--border)"></span>
+        <span id="userDisplay" onclick="showUserDialog()" style="font-size:13px;color:var(--primary-dark);font-weight:600;cursor:pointer;padding:2px 10px;background:var(--bg);border-radius:6px;display:inline-flex;align-items:center;gap:4px">👤 <span id="userName">用户</span></span>
+      </div>
+    </div>
+
+    <!-- ==================== PAGE: 今日 ==================== -->
+    <div class="page active" id="pageToday">
+      <div class="stats-grid">
+        <div class="stat-card duration">
+          <div class="label">运动时长</div>
+          <div class="value" id="totalDuration">0</div>
+          <div class="sub">分钟</div>
+        </div>
+        <div class="stat-card count">
+          <div class="label">运动次数</div>
+          <div class="value" id="totalCount">0</div>
+          <div class="sub">次</div>
+        </div>
+        <div class="stat-card water">
+          <div class="label">推荐饮水</div>
+          <div class="value" id="waterRecommend">1500</div>
+          <div class="sub">ml</div>
+        </div>
+      </div>
+
+      <div class="today-suggestion-bar">
+        <span class="s-icon"><svg viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-6h2v6zm0-8h-2V7h2v2z"/></svg></span>
+        <div class="s-body">
+          <div class="s-label">今日运动建议</div>
+          <div class="s-text" id="todaySuggestionText">暂无昨日建议，开始记录运动吧</div>
+        </div>
+      </div>
+
+      <div class="form-card" style="border-top:3px solid var(--primary)">
+        <h2>🏃 添加运动记录</h2>
+        <div class="form-row">
+          <div class="form-group" style="grid-column:1/-1;margin-bottom:0">
+            <label>运动名称</label>
+            <input type="text" id="exerciseName" list="exerciseNameList" placeholder="帕梅拉、欧阳春晓..." autocomplete="off" style="width:100%;padding:8px 10px;font-size:13px;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;color:var(--text);outline:none">
+            <datalist id="exerciseNameList">
+              <option value="帕梅拉">
+              <option value="欧阳春晓">
+              <option value="JO姐">
+              <option value="超级玛丽">
+              <option value="金刚趴">
+            </datalist>
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:8px">
+          <label>分类</label>
+          <div class="tag-selector" id="categoryTags">
+            <span class="tag-option active" data-value="有氧">有氧</span>
+            <span class="tag-option" data-value="无氧">无氧</span>
+            <span class="tag-option" data-value="HIIT">HIIT</span>
+            <span class="tag-option" data-value="拉伸">拉伸</span>
+          </div>
+          <input type="hidden" id="category" value="有氧">
+        </div>
+        <div class="form-group" style="margin-bottom:8px">
+          <label>部位</label>
+          <div class="tag-selector" id="bodyPartTags">
+            <span class="tag-option active" data-value="全身">全身</span>
+            <span class="tag-option" data-value="手臂">手臂</span>
+            <span class="tag-option" data-value="大腿">大腿</span>
+            <span class="tag-option" data-value="小腿">小腿</span>
+            <span class="tag-option" data-value="腹部">腹部</span>
+            <span class="tag-option" data-value="肩背">肩背</span>
+          </div>
+          <input type="hidden" id="bodyPart" value="全身">
+        </div>
+        <div class="form-group" style="margin-bottom:0">
+          <label>时长(分)</label>
+          <div class="tag-selector" id="durationTags">
+            <span class="tag-option" data-value="10">10</span>
+            <span class="tag-option" data-value="15">15</span>
+            <span class="tag-option" data-value="20">20</span>
+            <span class="tag-option" data-value="25">25</span>
+            <span class="tag-option active" data-value="30">30</span>
+            <span class="tag-option" data-value="35">35</span>
+            <span class="tag-option" data-value="40">40</span>
+            <span class="tag-option" data-value="45">45</span>
+            <span class="tag-option" data-value="50">50</span>
+            <span class="tag-option" data-value="60">60</span>
+          </div>
+          <input type="hidden" id="duration" value="30">
+        </div>
+        <button class="btn btn-primary" onclick="addRecord()" style="width:100%;padding:10px 24px;font-size:14px;margin-top:6px">狠狠一个运动</button>
+      </div>
+
+      <div class="form-card">
+        <h2>今日饮食情况</h2>
+        <div class="diet-selector" id="dietSelector">
+          <div class="diet-option" data-diet="控制">控制💪</div>
+          <div class="diet-option active" data-diet="正常">正常</div>
+          <div class="diet-option" data-diet="爽吃">爽吃！！！</div>
+        </div>
+      </div>
+
+      <div class="today-suggestion-bar water">
+        <span class="s-icon"><svg viewBox="0 0 24 24"><path d="M12 2C8.13 2 5 5.13 5 9c0 5.25 7 13 7 13s7-7.75 7-13c0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5s1.12-2.5 2.5-2.5 2.5 1.12 2.5 2.5-1.12 2.5-2.5 2.5z"/></svg></span>
+        <div class="s-body">
+          <div class="s-label">饮水建议</div>
+          <div class="s-text" id="waterAdvice">基础饮水 1500ml + 运动补水</div>
+        </div>
+      </div>
+
+      <div class="suggestion-section" style="margin-bottom:16px">
+        <div class="suggestion-card" style="border-top:3px solid var(--primary);border-left:3px solid var(--primary);border-radius:var(--radius)">
+          <h3>💪 明日运动建议</h3>
+          <ul id="suggestionList"><li>添加今日运动记录获取个性化建议</li></ul>
+        </div>
+      </div>
+      <div class="section-header"><h2>今日记录</h2></div>
+      <div id="recordContainer"></div>
+    </div>
+
+    <!-- ==================== PAGE: 周报 ==================== -->
+    <div class="page" id="pageWeekly">
+      <div class="picker-bar">
+        <button class="btn btn-sm" onclick="offsetWeek(-1)">‹ 上一周</button>
+        <span class="title" id="weekLabel">本周</span>
+        <button class="btn btn-sm" onclick="offsetWeek(1)">下一周 ›</button>
+      </div>
+      <div class="stats-grid-wrap">
+        <div class="stat-card duration">
+          <div class="label">运动时长</div>
+          <div class="value" id="weekStatDuration">0</div>
+          <div class="sub">分钟</div>
+        </div>
+        <div class="stat-card count">
+          <div class="label">运动次数</div>
+          <div class="value" id="weekStatCount">0</div>
+          <div class="sub">次</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">每日平均</div>
+          <div class="value" id="weekStatAvg">0</div>
+          <div class="sub">分钟/天</div>
+        </div>
+        <div class="stat-card diet-control">
+          <div class="label" style="letter-spacing:0">控制 👍</div>
+          <div class="value" id="weekStatDietControl">0</div>
+          <div class="sub">天</div>
+        </div>
+        <div class="stat-card diet-normal">
+          <div class="label" style="letter-spacing:0">正常 –</div>
+          <div class="value" id="weekStatDietNormal">0</div>
+          <div class="sub">天</div>
+        </div>
+        <div class="stat-card diet-indulge">
+          <div class="label" style="letter-spacing:0">爽吃 !!!</div>
+          <div class="value" id="weekStatDietIndulge">0</div>
+          <div class="sub">天</div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div class="chart-line-wrap">
+        <h3>运动趋势</h3>
+        <canvas id="weekLineChart" height="130"></canvas>
+      </div>
+      <div class="suggestion-card" style="margin-top:0">
+          <h3>周分类统计</h3>
+          <div id="weekCategoryBreakdown"></div>
+        </div>
+        <div class="suggestion-card" style="margin-top:12px">
+          <h3>周部位统计</h3>
+          <div id="weekBodyBreakdown"></div>
+        </div>
+      </div>
+      <div id="weekDayList"></div>
+    </div>
+
+    <!-- ==================== PAGE: 月报 ==================== -->
+    <div class="page" id="pageMonthly">
+      <div class="picker-bar">
+        <button class="btn btn-sm" onclick="offsetMonth(-1)">‹ 上一月</button>
+        <span class="title" id="monthLabel">本月</span>
+        <button class="btn btn-sm" onclick="offsetMonth(1)">下一月 ›</button>
+      </div>
+      <div class="stats-grid-wrap">
+        <div class="stat-card duration">
+          <div class="label">运动时长</div>
+          <div class="value" id="monthStatDuration">0</div>
+          <div class="sub">分钟</div>
+        </div>
+        <div class="stat-card count">
+          <div class="label">运动次数</div>
+          <div class="value" id="monthStatCount">0</div>
+          <div class="sub">次</div>
+        </div>
+        <div class="stat-card">
+          <div class="label">每日平均</div>
+          <div class="value" id="monthStatAvg">0</div>
+          <div class="sub">分钟/天</div>
+        </div>
+        <div class="stat-card diet-control">
+          <div class="label" style="letter-spacing:0">控制 👍</div>
+          <div class="value" id="monthStatDietControl">0</div>
+          <div class="sub">天</div>
+        </div>
+        <div class="stat-card diet-normal">
+          <div class="label" style="letter-spacing:0">正常 –</div>
+          <div class="value" id="monthStatDietNormal">0</div>
+          <div class="sub">天</div>
+        </div>
+        <div class="stat-card diet-indulge">
+          <div class="label" style="letter-spacing:0">爽吃 !!!</div>
+          <div class="value" id="monthStatDietIndulge">0</div>
+          <div class="sub">天</div>
+        </div>
+      </div>
+      <div style="margin-bottom:16px">
+        <div class="chart-line-wrap">
+          <h3>运动趋势</h3>
+          <canvas id="monthLineChart" height="130"></canvas>
+        </div>
+        <div class="suggestion-card" style="margin-top:0">
+          <h3>月分类统计</h3>
+          <div id="monthCategoryBreakdown"></div>
+        </div>
+        <div class="suggestion-card" style="margin-top:12px">
+          <h3>月部位统计</h3>
+          <div id="monthBodyBreakdown"></div>
+        </div>
+      </div>
+      <div id="monthDayList"></div>
+    </div>
+  </div>
+
+  <!-- ==================== User Dialog ==================== -->
+  <div id="userDialogOverlay" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:300;align-items:center;justify-content:center;padding:20px">
+    <div style="background:#fff;border-radius:16px;padding:24px;max-width:340px;width:100%;box-shadow:0 8px 30px rgba(0,0,0,0.12)">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <h3 style="color:var(--primary-dark);font-size:16px" id="userDialogTitle">设置昵称</h3>
+        <button onclick="closeUserDialog()" id="userDialogClose" style="background:none;border:none;color:#999;font-size:20px;cursor:pointer">✕</button>
+      </div>
+      <p style="font-size:13px;color:var(--text-dim);margin-bottom:12px" id="userDialogHint">请输入你的昵称，用于保存运动数据</p>
+      <div style="display:flex;gap:8px">
+        <input id="userNameInput" type="text" placeholder="输入昵称" style="flex:1;padding:10px 12px;background:var(--bg);border:1.5px solid var(--border);border-radius:10px;font-size:14px;outline:none" onkeydown="if(event.key==='Enter')saveUserName()">
+        <button onclick="saveUserName()" class="btn" style="background:var(--primary-gradient);color:#fff;padding:10px 20px;border-radius:10px;border:none;font-weight:600;cursor:pointer">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== Bottom Nav ==================== -->
+  <div class="bottom-nav">
+    <button class="nav-item active" data-page="pageToday">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M19 3h-1V1h-2v2H8V1H6v2H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg></span>
+      <span>今日</span>
+    </button>
+    <button class="nav-item" data-page="pageWeekly">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 9.2h3V19H5V9.2zM10.6 5h2.8v14h-2.8V5zm5.6 8H19v6h-2.8v-6z"/></svg></span>
+      <span>周报</span>
+    </button>
+    <button class="nav-item" data-page="pageMonthly">
+      <span class="nav-icon"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M3.5 18.49l6-6.01 4 4L22 6.92l-1.41-1.41-7.09 7.97-4-4L2 16.99l1.5 1.5z"/></svg></span>
+      <span>月报</span>
+    </button>
+  </div>
+
+  <script>
+    const DOWS = ['日', '一', '二', '三', '四', '五', '六'];
+
+    let weekOffset = 0;
+    let monthOffset = 0;
+    let currentUser = '';
+
+    function getCurrentUser() {
+      if (!currentUser) currentUser = localStorage.getItem('_cu') || '';
+      return currentUser;
+    }
+    function setCurrentUser(name) {
+      currentUser = name || '';
+      localStorage.setItem('_cu', currentUser);
+    }
+    function ensureUser() {
+      const cu = getCurrentUser();
+      if (!cu) {
+        showUserDialog(true);
+      }
+    }
+
+    function key(name) {
+      return (getCurrentUser() || 'default') + '_' + name;
+    }
+
+    // ---- Persistence ----
+    function getRecords() {
+      try { return JSON.parse(localStorage.getItem(key('exercise_records'))) || []; }
+      catch { return []; }
+    }
+    function saveRecords(records) {
+      localStorage.setItem(key('exercise_records'), JSON.stringify(records));
+    }
+    function getExerciseNames() {
+      try { return JSON.parse(localStorage.getItem(key('exercise_names'))) || []; }
+      catch { return []; }
+    }
+    function saveExerciseName(name) {
+      if (!name || !name.trim()) return;
+      const names = getExerciseNames();
+      const trimmed = name.trim();
+      if (!names.includes(trimmed)) {
+        names.push(trimmed);
+        localStorage.setItem(key('exercise_names'), JSON.stringify(names));
+      }
+    }
+    function getSuggestions() {
+      try { return JSON.parse(localStorage.getItem(key('daily_suggestion'))) || {}; }
+      catch { return {}; }
+    }
+    function saveSuggestions(obj) {
+      localStorage.setItem(key('daily_suggestion'), JSON.stringify(obj));
+    }
+    function getMenstrualPause() {
+      return localStorage.getItem(key('menstrual_pause')) === 'true';
+    }
+    function setMenstrualPause(val) {
+      localStorage.setItem(key('menstrual_pause'), val ? 'true' : 'false');
+    }
+    function getMenstrualDates() {
+      try { return JSON.parse(localStorage.getItem(key('menstrual_dates'))) || []; }
+      catch { return []; }
+    }
+    function toggleMenstrualDate(dateStr) {
+      let dates = getMenstrualDates();
+      if (dates.includes(dateStr)) {
+        dates = dates.filter(d => d !== dateStr);
+      } else {
+        dates.push(dateStr);
+      }
+      localStorage.setItem(key('menstrual_dates'), JSON.stringify(dates));
+    }
+    function getDietControl(dateStr) {
+      return localStorage.getItem(key('diet_' + dateStr)) || '正常';
+    }
+    function setDietControl(dateStr, value) {
+      localStorage.setItem(key('diet_' + dateStr), value);
+    }
+    function yesterdayStr() {
+      const d = new Date();
+      d.setDate(d.getDate() - 1);
+      return d.toISOString().slice(0, 10);
+    }
+    function todayStr() {
+      return new Date().toISOString().slice(0, 10);
+    }
+    function formatTime(m) {
+      if (m < 60) return m + '分钟';
+      const h = Math.floor(m / 60);
+      const mn = m % 60;
+      return h + '小时' + (mn > 0 ? mn + '分钟' : '');
+    }
+    function onCategoryChange() {
+    }
+    function getCategoryBadge(cat) {
+      if (cat === '有氧') return '有';
+      if (cat === '无氧') return '无';
+      if (cat === 'HIIT') return 'HI';
+      if (cat === '拉伸') return '拉';
+      return '?';
+    }
+    function getCategoryCls(cat) {
+      if (cat === '有氧') return 'badge-aerobic';
+      if (cat === '无氧') return 'badge-anaerobic';
+      if (cat === 'HIIT') return 'badge-hiit';
+      if (cat === '拉伸') return 'badge-stretch';
+      return 'badge-aerobic';
+    }
+    function getCatSegKey(cat) {
+      if (cat === '有氧') return 'aerobic';
+      if (cat === '无氧') return 'anaerobic';
+      if (cat === 'HIIT') return 'hiit';
+      return 'stretch';
+    }
+
+    // ---- Navigation ----
+    document.querySelectorAll('.nav-item').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+        el.classList.add('active');
+        document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+        document.getElementById(el.dataset.page).classList.add('active');
+        if (el.dataset.page === 'pageWeekly') renderWeek();
+        if (el.dataset.page === 'pageMonthly') renderMonth();
+      });
+    });
+
+    // ---- Exercise name datalist ----
+    function refreshNameDatalist() {
+      const list = document.getElementById('exerciseNameList');
+      list.innerHTML = getExerciseNames().map(n => `<option value="${n}">`).join('');
+    }
+
+    // ---- Today Page ----
+    function render() {
+      const records = getTodayRecords();
+      const container = document.getElementById('recordContainer');
+
+      let totalDuration = 0, totalCount = records.length;
+      records.forEach(r => totalDuration += (r.duration || 0));
+      document.getElementById('totalDuration').textContent = totalDuration;
+      document.getElementById('totalCount').textContent = totalCount;
+
+      const water = calcWater(records);
+      document.getElementById('waterRecommend').textContent = water;
+      updateWaterAdvice(water, records);
+      updateSuggestion(records);
+      renderTodaySuggestion();
+      renderMenstrualBtn();
+      document.getElementById('pageToday').classList.toggle('menstrual-mode', getMenstrualPause());
+      renderDietControl();
+      updateUserDisplay();
+
+      container.innerHTML = '';
+      if (records.length === 0) {
+        container.innerHTML = '<div class="empty-state"><div class="icon">-</div><p>暂无今日运动记录</p></div>';
+        return;
+      }
+      records.sort((a, b) => b.timestamp - a.timestamp);
+      records.forEach(r => {
+        const realIdx = getRecords().findIndex(sr => sr.timestamp === r.timestamp && sr.date === r.date);
+        const badge = getCategoryBadge(r.category);
+        const bCls = getCategoryCls(r.category);
+        container.innerHTML += `
+          <div class="record-item">
+            <div class="record-badge ${bCls}">${badge}</div>
+            <div class="record-info">
+              <div class="top">
+                <span class="category">${r.category}</span>
+                ${r.exerciseName ? `<span class="exercise-name">${r.exerciseName}</span>` : ''}
+                <span class="body-part body-${r.bodyPart}">${r.bodyPart}</span>
+                <span class="duration">${formatTime(r.duration)}</span>
+              </div>
+              <div class="bottom">
+                <span class="intensity-dot intensity-${r.intensity}">${r.intensity}强度</span>
+              </div>
+            </div>
+            <button class="record-delete" onclick="deleteRecord(${realIdx})">✕</button>
+          </div>`;
+      });
+    }
+
+    function getTodayRecords() {
+      return getRecords().filter(r => r.date === todayStr());
+    }
+
+    document.querySelectorAll('.intensity-option').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('.intensity-option').forEach(o => o.className = 'intensity-option');
+        el.classList.add('active-' + el.dataset.value);
+        document.getElementById('intensity').value = el.dataset.value;
+      });
+    });
+
+    document.querySelectorAll('.diet-option').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('.diet-option').forEach(o => o.classList.remove('active'));
+        el.classList.add('active');
+        setDietControl(todayStr(), el.dataset.diet);
+      });
+    });
+
+    document.querySelectorAll('#categoryTags .tag-option').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('#categoryTags .tag-option').forEach(o => o.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('category').value = el.dataset.value;
+        onCategoryChange();
+      });
+    });
+    document.querySelectorAll('#bodyPartTags .tag-option').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('#bodyPartTags .tag-option').forEach(o => o.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('bodyPart').value = el.dataset.value;
+      });
+    });
+    document.querySelectorAll('#durationTags .tag-option').forEach(el => {
+      el.addEventListener('click', () => {
+        document.querySelectorAll('#durationTags .tag-option').forEach(o => o.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('duration').value = el.dataset.value;
+      });
+    });
+
+    function addRecord() {
+      const exerciseName = document.getElementById('exerciseName').value.trim();
+      const category = document.getElementById('category').value;
+      const bodyPart = document.getElementById('bodyPart').value;
+      const duration = Math.max(1, parseInt(document.getElementById('duration').value) || 30);
+      const intensity = '中';
+      const records = getRecords();
+      records.push({
+        date: todayStr(),
+        exerciseName: exerciseName || '',
+        category,
+        bodyPart,
+        duration,
+        intensity,
+        timestamp: Date.now()
+      });
+      saveRecords(records);
+      if (exerciseName) saveExerciseName(exerciseName);
+      refreshNameDatalist();
+      render();
+      showToast();
+    }
+
+    function deleteRecord(idx) {
+      if (idx < 0) return;
+      const records = getRecords();
+      records.splice(idx, 1);
+      saveRecords(records);
+      render();
+    }
+
+    // ---- Water ----
+    function calcWater(records) {
+      let base = 1500, weighted = 0;
+      records.forEach(r => {
+        const d = r.duration || 0;
+        weighted += d * ({ '低': 1, '中': 1.5, '高': 2 }[r.intensity] || 1.5);
+      });
+      return records.length === 0 ? base : base + Math.min(Math.round((weighted / 30) * 250), 2500);
+    }
+
+    function updateWaterAdvice(water, records) {
+      const el = document.getElementById('waterAdvice');
+      if (getMenstrualPause()) {
+        el.textContent = '经期建议多喝温水，每日至少 1800ml，避免冰冷饮品，可适量饮用红糖姜茶。';
+        return;
+      }
+      const total = records.reduce((s, r) => s + (r.duration || 0), 0);
+      if (total === 0) { el.textContent = '基础饮水 1500ml + 运动补水。保持水分充足有助于运动恢复。'; return; }
+      el.textContent = `今日运动消耗较大，建议饮水至少 ${water}ml（约 ${Math.round(water/250)} 杯水），分多次饮用，运动前后特别注意补充。`;
+    }
+
+    function updateSuggestion(records) {
+      const el = document.getElementById('suggestionList');
+      if (getMenstrualPause()) {
+        el.innerHTML = '<li>经期建议进行低强度拉伸运动，注意休息和保暖</li><li>避免剧烈运动和高强度训练</li>';
+        const suggestions = getSuggestions();
+        suggestions[todayStr()] = ['建议进行低强度拉伸运动', '好好休息，注意保暖'];
+        saveSuggestions(suggestions);
+        return;
+      }
+      if (records.length === 0) {
+        el.innerHTML = '<li>添加今日运动记录获取个性化建议</li>';
+        return;
+      }
+      const bodyParts = records.map(r => r.bodyPart);
+      const categories = records.map(r => r.category);
+      const totalDuration = records.reduce((s, r) => s + (r.duration || 0), 0);
+      const parts = [];
+      const allParts = ['全身', '手臂', '大腿', '小腿', '腹部', '肩背'];
+      const trained = new Set(bodyParts);
+      const untrained = allParts.filter(p => !trained.has(p));
+      if (untrained.length > 0 && !(trained.has('全身') && records.some(r => r.bodyPart === '全身' && r.duration >= 30))) {
+        parts.push('建议明日训练部位：' + untrained.slice(0, 2).join('、'));
+      } else {
+        parts.push('今日全身训练充分，明日建议针对局部肌肉群进行细化训练');
+      }
+      const hasAerobic = categories.includes('有氧');
+      const hasAnaerobic = categories.includes('无氧');
+      const hasHiit = categories.includes('HIIT');
+      if (!hasAerobic && hasAnaerobic) parts.push('今日以无氧为主，明日建议增加有氧运动（慢跑、游泳等）提升心肺功能');
+      else if (!hasAnaerobic && hasAerobic) parts.push('今日以有氧为主，明日建议加入力量训练（无氧）增强肌肉');
+      else if (!hasHiit) parts.push(totalDuration < 40 ? '明日可尝试 HIIT 训练，短时高效燃脂' : '今日训练较全面，明日可适当调整强度，注意休息恢复');
+      else parts.push('训练组合多样化，继续保持！注意不要连续高强度训练，适当安排休息日');
+      if (totalDuration > 90) parts.push('今日运动量较大，明日建议轻量活动或休息恢复');
+      else if (totalDuration < 20) parts.push('今日运动量较少，明日可适当增加时长至 30-45 分钟');
+      el.innerHTML = parts.map(p => '<li>' + p + '</li>').join('');
+      const suggestions = getSuggestions();
+      suggestions[todayStr()] = parts;
+      saveSuggestions(suggestions);
+    }
+
+    function renderTodaySuggestion() {
+      const el = document.getElementById('todaySuggestionText');
+      if (getMenstrualPause()) {
+        el.textContent = '经期暂停中，好好休息~ 建议低强度拉伸运动';
+        return;
+      }
+      const suggestions = getSuggestions();
+      const allDates = Object.keys(suggestions).sort();
+      const validDates = allDates.filter(d => d < todayStr());
+      const bestDate = validDates.length > 0 ? validDates[validDates.length - 1] : null;
+      const parts = bestDate ? suggestions[bestDate] : null;
+      if (parts && parts.length > 0) {
+        el.textContent = parts[0] + (parts.length > 1 ? ' · ' + parts[1] : '');
+      } else {
+        el.textContent = '暂无昨日建议，开始记录运动吧';
+      }
+    }
+
+    function toggleMenstrual() {
+      const now = getMenstrualPause();
+      setMenstrualPause(!now);
+      toggleMenstrualDate(todayStr());
+      render();
+    }
+
+    function renderMenstrualBtn() {
+      const btn = document.getElementById('menstrualBtn');
+      const sub = document.getElementById('headerSubtitle');
+      if (getMenstrualPause()) {
+        btn.textContent = '重新启程🛫️';
+        btn.className = 'btn btn-menstrual active';
+        sub.textContent = '可恶的生理期！！！';
+      } else {
+        btn.textContent = '经期暂停😭';
+        btn.className = 'btn btn-menstrual';
+        sub.textContent = '运动运动运动到厌倦~';
+      }
+    }
+
+    function renderDietControl() {
+      const val = getDietControl(todayStr());
+      document.querySelectorAll('.diet-option').forEach(o => {
+        o.classList.remove('active');
+        if (o.dataset.diet === val) o.classList.add('active');
+      });
+    }
+
+    function drawLineChart(canvasId, data, labels) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const rect = canvas.parentElement.getBoundingClientRect();
+      const w = rect.width - 24;
+      const h = 130;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+      canvas.style.width = w + 'px';
+      canvas.style.height = h + 'px';
+      const ctx = canvas.getContext('2d');
+      ctx.scale(dpr, dpr);
+      const pad = { top: 10, bottom: 20, left: 30, right: 10 };
+      const cw = w - pad.left - pad.right;
+      const ch = h - pad.top - pad.bottom;
+      const max = Math.max(1, ...data);
+      ctx.clearRect(0, 0, w, h);
+      const isDark = getComputedStyle(document.documentElement).getPropertyValue('--primary').trim() === '#b8a0d4';
+      const lineColor = isDark ? '#b8a0d4' : '#26de81';
+      const dotColor = isDark ? '#9c7cc4' : '#20bd6e';
+      ctx.strokeStyle = '#e8ecf1';
+      ctx.lineWidth = 0.5;
+      for (let i = 0; i <= 4; i++) {
+        const y = pad.top + (ch / 4) * i;
+        ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(w - pad.right, y); ctx.stroke();
+      }
+      if (data.length < 2) {
+        if (data.length === 1) {
+          const x = pad.left + cw / 2;
+          const y = pad.top + ch - (data[0] / max) * ch;
+          ctx.fillStyle = dotColor; ctx.beginPath(); ctx.arc(x, y, 3, 0, Math.PI * 2); ctx.fill();
+        }
+        return;
+      }
+      const points = data.map((v, i) => ({
+        x: pad.left + (i / (data.length - 1)) * cw,
+        y: pad.top + ch - (v / max) * ch
+      }));
+      ctx.beginPath(); ctx.strokeStyle = lineColor; ctx.lineWidth = 2; ctx.lineJoin = 'round';
+      points.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+      ctx.stroke();
+      points.forEach(p => {
+        ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(p.x, p.y, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = dotColor; ctx.beginPath(); ctx.arc(p.x, p.y, 2.5, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.fillStyle = '#8899aa'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+      const step = Math.max(1, Math.floor(labels.length / 6));
+      labels.forEach((l, i) => {
+        if (i % step === 0 || i === labels.length - 1) {
+          ctx.fillText(l, points[i].x, h - 4);
+        }
+      });
+    }
+
+    // ---- Week helpers ----
+    function getWeekStart(date, offset) {
+      const d = new Date(date);
+      d.setDate(d.getDate() + offset * 7);
+      const day = d.getDay();
+      d.setDate(d.getDate() - ((day + 6) % 7 + 1));
+      d.setHours(0,0,0,0);
+      return d;
+    }
+    function weekDays(start) {
+      const days = [];
+      for (let i = 1; i <= 7; i++) {
+        const d = new Date(start);
+        d.setDate(d.getDate() + i);
+        days.push(d);
+      }
+      return days;
+    }
+    function fmtYMD(d) {
+      const y = d.getFullYear();
+      const m = String(d.getMonth() + 1).padStart(2, '0');
+      const day = String(d.getDate()).padStart(2, '0');
+      return y + '-' + m + '-' + day;
+    }
+    function offsetWeek(delta) {
+      weekOffset += delta;
+      renderWeek();
+    }
+    function renderWeek() {
+      const now = new Date();
+      const start = getWeekStart(now, weekOffset);
+      const days = weekDays(start);
+      const records = getRecords();
+      const first = days[0], last = days[6];
+      const label = first.getMonth() + 1 + '/' + first.getDate() + ' — ' + (last.getMonth() + 1) + '/' + last.getDate();
+      document.getElementById('weekLabel').textContent = weekOffset === 0 ? '本周' : label;
+      let totalMin = 0, activeDays = 0;
+      const dayData = days.map(d => {
+        const ds = fmtYMD(d);
+        const dayRecs = records.filter(r => r.date === ds);
+        const dur = dayRecs.reduce((s, r) => s + (r.duration || 0), 0);
+        if (dur > 0) activeDays++;
+        totalMin += dur;
+        return { date: ds, dow: DOWS[d.getDay()], dom: d.getDate(), records: dayRecs, duration: dur, dayRecs };
+      });
+      const weekDietCounts = { '控制': 0, '正常': 0, '爽吃': 0 };
+      days.forEach(d => {
+        const val = getDietControl(fmtYMD(d));
+        if (weekDietCounts[val] !== undefined) weekDietCounts[val]++;
+      });
+      const weekRecords = dayData.flatMap(d => d.dayRecs);
+      document.getElementById('weekStatDuration').textContent = totalMin;
+      document.getElementById('weekStatCount').textContent = weekRecords.length;
+      document.getElementById('weekStatAvg').textContent = activeDays > 0 ? Math.round(totalMin / activeDays) : 0;
+      document.getElementById('weekStatDietControl').textContent = weekDietCounts['控制'];
+      document.getElementById('weekStatDietNormal').textContent = weekDietCounts['正常'];
+      document.getElementById('weekStatDietIndulge').textContent = weekDietCounts['爽吃'];
+
+      const menstrualDates = getMenstrualDates();
+      let html = '';
+      dayData.forEach(d => {
+        const segs = {};
+        d.dayRecs.forEach(r => {
+          const key = getCatSegKey(r.category);
+          segs[key] = (segs[key] || 0) + (r.duration || 0);
+        });
+        if (menstrualDates.includes(d.date) && Object.keys(segs).length === 0) {
+          segs.menstrual = 1;
+        }
+        const totalSeg = Object.values(segs).reduce((a, b) => a + b, 0) || 1;
+        const barInner = Object.entries(segs).map(([k, v]) =>
+          `<div class="seg ${k}" style="width:${Math.round((v/totalSeg)*100)}%"></div>`
+        ).join('');
+        html += `
+          <div class="report-day" onclick="showDayDetail('${d.date}')">
+            <div class="day-label">
+              <div class="dow">${d.dow}</div>
+              <div class="dom${d.duration === 0 ? ' muted' : ''}">${d.dom}</div>
+            </div>
+            <div class="day-bar-wrap">${barInner}</div>
+            <div class="day-stats">
+              <div class="num">${d.duration}</div>
+              <div class="unit">分钟</div>
+            </div>
+          </div>`;
+      });
+      document.getElementById('weekDayList').innerHTML = html;
+      drawLineChart('weekLineChart', dayData.map(d => d.duration), dayData.map(d => d.dom));
+      weekCategoryBreakdown(records, days);
+      weekBodyBreakdown(records, days);
+    }
+    function weekCategoryBreakdown(records, days) {
+      const start = fmtYMD(days[0]), end = fmtYMD(days[6]);
+      const filtered = records.filter(r => r.date >= start && r.date <= end);
+      const map = {};
+      filtered.forEach(r => { map[r.category] = (map[r.category] || 0) + (r.duration || 0); });
+      document.getElementById('weekCategoryBreakdown').innerHTML =
+        '<div class="breakdown-wrap">' +
+        Object.entries(map).map(([k, v]) =>
+          `<span class="breakdown-tag">${k} <span class="num">${formatTime(v)}</span></span>`
+        ).join('') +
+        (Object.keys(map).length === 0 ? '<span style="color:var(--text-dim)">暂无数据</span>' : '') +
+        '</div>';
+    }
+    function weekBodyBreakdown(records, days) {
+      const start = fmtYMD(days[0]), end = fmtYMD(days[6]);
+      const filtered = records.filter(r => r.date >= start && r.date <= end);
+      const map = {};
+      filtered.forEach(r => { map[r.bodyPart] = (map[r.bodyPart] || 0) + (r.duration || 0); });
+      document.getElementById('weekBodyBreakdown').innerHTML =
+        '<div class="breakdown-wrap">' +
+        Object.entries(map).map(([k, v]) =>
+          `<span class="breakdown-tag">${k} <span class="num">${formatTime(v)}</span></span>`
+        ).join('') +
+        (Object.keys(map).length === 0 ? '<span style="color:var(--text-dim)">暂无数据</span>' : '') +
+        '</div>';
+    }
+
+    // ---- Month ----
+    function offsetMonth(delta) {
+      monthOffset += delta;
+      renderMonth();
+    }
+    function renderMonth() {
+      const now = new Date();
+      now.setMonth(now.getMonth() + monthOffset);
+      const year = now.getFullYear(), month = now.getMonth();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const records = getRecords();
+      document.getElementById('monthLabel').textContent =
+        (monthOffset === 0 ? '本月' : year + '年' + (month + 1) + '月');
+      let totalMin = 0, activeDays = 0;
+      const dayData = [];
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, month, d);
+        const ds = fmtYMD(dateObj);
+        const dayRecs = records.filter(r => r.date === ds);
+        const dur = dayRecs.reduce((s, r) => s + (r.duration || 0), 0);
+        if (dur > 0) activeDays++;
+        totalMin += dur;
+        dayData.push({ date: ds, dow: DOWS[dateObj.getDay()], dom: d, records: dayRecs, duration: dur, dayRecs });
+      }
+      const monthRecords = dayData.flatMap(d => d.dayRecs);
+      const monthDietCounts = { '控制': 0, '正常': 0, '爽吃': 0 };
+      dayData.forEach(d => {
+        const val = getDietControl(d.date);
+        if (monthDietCounts[val] !== undefined) monthDietCounts[val]++;
+      });
+      document.getElementById('monthStatDuration').textContent = totalMin;
+      document.getElementById('monthStatCount').textContent = monthRecords.length;
+      document.getElementById('monthStatAvg').textContent = activeDays > 0 ? Math.round(totalMin / activeDays) : 0;
+      document.getElementById('monthStatDietControl').textContent = monthDietCounts['控制'];
+      document.getElementById('monthStatDietNormal').textContent = monthDietCounts['正常'];
+      document.getElementById('monthStatDietIndulge').textContent = monthDietCounts['爽吃'];
+      let html = '';
+      const menstrualDates = getMenstrualDates();
+      dayData.forEach(d => {
+        const segs = {};
+        d.dayRecs.forEach(r => {
+          const key = getCatSegKey(r.category);
+          segs[key] = (segs[key] || 0) + (r.duration || 0);
+        });
+        if (menstrualDates.includes(d.date) && Object.keys(segs).length === 0) {
+          segs.menstrual = 1;
+        }
+        const totalSeg = Object.values(segs).reduce((a, b) => a + b, 0) || 1;
+        const barInner = Object.entries(segs).map(([k, v]) =>
+          `<div class="seg ${k}" style="width:${Math.round((v/totalSeg)*100)}%"></div>`
+        ).join('');
+        const isToday = d.date === todayStr();
+        html += `
+          <div class="report-day" style="${isToday ? 'border:1.5px solid var(--primary)' : ''}" onclick="showDayDetail('${d.date}')">
+            <div class="day-label">
+              <div class="dow">${d.dow}</div>
+              <div class="dom${d.duration === 0 ? ' muted' : ''}">${d.dom}</div>
+            </div>
+            <div class="day-bar-wrap">${barInner}</div>
+            <div class="day-stats">
+              <div class="num">${d.duration}</div>
+              <div class="unit">分钟</div>
+            </div>
+          </div>`;
+      });
+      document.getElementById('monthDayList').innerHTML = html;
+      drawLineChart('monthLineChart', dayData.map(d => d.duration), dayData.map(d => d.dom));
+      monthCategoryBreakdown(records, year, month);
+      monthBodyBreakdown(records, year, month);
+    }
+    function monthCategoryBreakdown(records, year, month) {
+      const filtered = records.filter(r => {
+        const [y, m] = r.date.split('-').map(Number);
+        return y === year && m === month + 1;
+      });
+      const map = {};
+      filtered.forEach(r => { map[r.category] = (map[r.category] || 0) + (r.duration || 0); });
+      document.getElementById('monthCategoryBreakdown').innerHTML =
+        '<div class="breakdown-wrap">' +
+        Object.entries(map).map(([k, v]) =>
+          `<span class="breakdown-tag">${k} <span class="num">${formatTime(v)}</span></span>`
+        ).join('') +
+        (Object.keys(map).length === 0 ? '<span style="color:var(--text-dim)">暂无数据</span>' : '') +
+        '</div>';
+    }
+    function monthBodyBreakdown(records, year, month) {
+      const filtered = records.filter(r => {
+        const [y, m] = r.date.split('-').map(Number);
+        return y === year && m === month + 1;
+      });
+      const map = {};
+      filtered.forEach(r => { map[r.bodyPart] = (map[r.bodyPart] || 0) + (r.duration || 0); });
+      document.getElementById('monthBodyBreakdown').innerHTML =
+        '<div class="breakdown-wrap">' +
+        Object.entries(map).map(([k, v]) =>
+          `<span class="breakdown-tag">${k} <span class="num">${formatTime(v)}</span></span>`
+        ).join('') +
+        (Object.keys(map).length === 0 ? '<span style="color:var(--text-dim)">暂无数据</span>' : '') +
+        '</div>';
+    }
+
+    function monthDietBreakdown(year, month) {
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const counts = { '控制': 0, '正常': 0, '爽吃': 0 };
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateObj = new Date(year, month, d);
+        const ds = fmtYMD(dateObj);
+        const val = getDietControl(ds);
+        if (counts[val] !== undefined) counts[val]++;
+      }
+      document.getElementById('monthDietBreakdown').innerHTML =
+        '<div class="breakdown-wrap">' +
+        Object.entries(counts).filter(([, v]) => v > 0).map(([k, v]) =>
+          `<span class="breakdown-tag">${k} <span class="num">${v}天</span></span>`
+        ).join('') +
+        (Object.values(counts).every(v => v === 0) ? '<span style="color:var(--text-dim)">暂无数据</span>' : '') +
+        '</div>';
+    }
+
+    // ---- Day detail popup ----
+    function showDayDetail(dateStr) {
+      const records = getRecords().filter(r => r.date === dateStr);
+      const isMenstrual = getMenstrualDates().includes(dateStr);
+      if (records.length === 0 && !isMenstrual) return;
+      let lines = records.map(r => {
+        const badge = getCategoryBadge(r.category);
+        const bCls = getCategoryCls(r.category);
+        return `
+          <div class="record-item" style="margin-bottom:4px">
+            <div class="record-badge ${bCls}">${badge}</div>
+            <div class="record-info">
+              <div class="top">
+                <span class="category">${r.category}</span>
+                ${r.exerciseName ? `<span class="exercise-name">${r.exerciseName}</span>` : ''}
+                <span class="body-part body-${r.bodyPart}">${r.bodyPart}</span>
+                <span class="duration">${formatTime(r.duration)}</span>
+              </div>
+              <div class="bottom">
+                <span class="intensity-dot intensity-${r.intensity}">${r.intensity}强度</span>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+      if (isMenstrual && records.length === 0) {
+        lines = `
+          <div class="record-item" style="margin-bottom:4px">
+            <div class="record-badge badge-menstrual">经</div>
+            <div class="record-info">
+              <div class="top">
+                <span class="category">经期暂停 · 休息日</span>
+                <span class="body-part">全身</span>
+                <span class="duration">好好休息</span>
+              </div>
+              <div class="bottom">
+                <span class="intensity-dot intensity-low">低强度</span>
+              </div>
+            </div>
+          </div>`;
+      }
+      const total = records.reduce((s, r) => s + (r.duration || 0), 0);
+      const overlay = document.createElement('div');
+      overlay.style.cssText = 'position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:200;display:flex;align-items:center;justify-content:center;padding:20px';
+      overlay.addEventListener('click', e => { if (e.target === overlay) overlay.remove(); });
+      overlay.innerHTML = `
+        <div style="background:#fff;border-radius:16px;padding:24px;max-width:500px;width:100%;max-height:80vh;overflow-y:auto;box-shadow:0 8px 30px rgba(0,0,0,0.12)">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+            <h3 style="color:var(--primary-dark);font-size:16px">${dateStr} 运动详情 (共 ${total} 分钟)</h3>
+            <button onclick="this.parentElement.parentElement.parentElement.remove()" style="background:none;border:none;color:#999;font-size:20px;cursor:pointer">✕</button>
+          </div>
+          ${lines}
+        </div>`;
+      document.body.appendChild(overlay);
+    }
+
+    // ---- User Dialog ----
+    function showUserDialog(isFirst) {
+      const overlay = document.getElementById('userDialogOverlay');
+      document.getElementById('userNameInput').value = isFirst ? '' : getCurrentUser();
+      document.getElementById('userDialogTitle').textContent = isFirst ? '设置昵称' : '编辑昵称';
+      document.getElementById('userDialogHint').textContent = isFirst ? '请输入你的昵称，用于保存运动数据' : '修改昵称后数据保持不变';
+      document.getElementById('userDialogClose').style.display = isFirst ? 'none' : 'block';
+      overlay.style.display = 'flex';
+      setTimeout(() => document.getElementById('userNameInput').focus(), 100);
+      if (isFirst) overlay.onclick = null;
+      else overlay.onclick = function(e) { if (e.target === overlay) closeUserDialog(); };
+    }
+    function closeUserDialog() {
+      document.getElementById('userDialogOverlay').style.display = 'none';
+    }
+    function saveUserName() {
+      const input = document.getElementById('userNameInput');
+      const name = input.value.trim();
+      if (!name) { input.focus(); return; }
+      setCurrentUser(name);
+      refreshNameDatalist();
+      updateUserDisplay();
+      render();
+      renderWeek();
+      renderMonth();
+      closeUserDialog();
+    }
+    function updateUserDisplay() {
+      document.getElementById('userName').textContent = getCurrentUser() || '用户';
+    }
+
+    // ---- Init ----
+    ensureUser();
+    updateUserDisplay();
+    refreshNameDatalist();
+    render();
+    function showToast() {
+      const t = document.getElementById('toastPopup');
+      const total = getTodayRecords().reduce((s, r) => s + (r.duration || 0), 0);
+      t.textContent = total > 60 ? '你要瘦死谁！！！你是不是接委托了！！！' : '太棒了，今年必掉10斤！！！';
+      t.classList.add('show');
+      clearTimeout(t._timer);
+      t._timer = setTimeout(() => t.classList.remove('show'), 2000);
+    }
+  </script>
+  <div class="toast-popup" id="toastPopup">太棒了，今年必掉10斤！！！</div>
+</body>
+</html>
